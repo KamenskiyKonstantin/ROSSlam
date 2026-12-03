@@ -19,7 +19,7 @@ class MockCameraStream:
 
         rospy.Subscriber('zed2/zed_node/rgb/image_rect_color', ROSImage, self.rgb_callback)
         rospy.Subscriber('zed2/zed_node/rgb/camera_info', CameraInfo, self.ci_callback)
-        rospy.Subscriber('zed2/zed_node/rgb/depth_registered', ROSImage, self.depth_callback)
+        rospy.Subscriber('zed2/zed_node/depth/depth_registered', ROSImage, self.depth_callback)
         self.ci = None
         self.depth = None
         self.rgb = None
