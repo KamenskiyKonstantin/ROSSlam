@@ -17,35 +17,38 @@ class MockCameraStream:
         self._ci_pub = rospy.Publisher('zed/rgb/camera_info', CameraInfo, queue_size=10)
         self._depth_pub = rospy.Publisher('zed/depth/depth_registered', ROSImage, queue_size=10)
 
-        self.RGB_MESSAGE = ROSImage(height=SRC_IMAGE.height, width=SRC_IMAGE.width, step=SRC_IMAGE.width*3,
-                                    is_bigendian=False, encoding='rgb8',
-                                    data=SRC_IMAGE.tobytes())
+        rospy.Subscriber('src/rgb/image_rect_color', self.rgb_callback)
+        rospy.Subscriber('src/rgb/camera_info', self.ci_callback)
+        rospy.Subscriber('src/rgb/depth_registered', self.depth_callback)
+        self.ci = None
+        self.depth = None
+        self.rgb = None
 
-        FOV = math.pi / 2
-
-        fx, fy = SRC_IMAGE.width / math.tan(FOV / 2), SRC_IMAGE.height / math.tan(FOV / 2)
-        cx, cy = SRC_IMAGE.width / 2, SRC_IMAGE.height / 2
-        self.CI_MESSAGE = CameraInfo(
-            height=SRC_IMAGE.height,
-            width=SRC_IMAGE.width,
-            distortion_model='plumb_bob',
-            D=[-1, 0, 0, 0, 0],
-            K=[fx, 0, cx, 0, fy, cy, 0, 0, 1],
-            R=[1, 0, 0, 0, 1, 0, 0, 0, 1],
-            P=[fx, 0, cx, 0, 0, fy, cy, 0, 0, 0, 1, 0]
-        )
-        self.DEPTH_MESSAGE = CvBridge().cv2_to_imgmsg(np.full((SRC_IMAGE.height, SRC_IMAGE.width), 1.0, dtype=np.float32))
 
     def submit(self):
+        if not self.ci or not self.depth or not self.rgb:
+            rospy.loginfo('Awaiting initialization, rejecting publish')
+
         header = Header(stamp=rospy.Time.now(), frame_id='camera')
-        self.RGB_MESSAGE.header = header
-        self.CI_MESSAGE.header = header
-        self.DEPTH_MESSAGE.header = header
+        self.ci.header = header
+        self.depth.header = header
+        self.rgb.header = header
 
-        self._rgb_pub.publish(self.RGB_MESSAGE)
-        self._ci_pub.publish(self.CI_MESSAGE)
-        self._depth_pub.publish(self.DEPTH_MESSAGE)
+        self._rgb_pub.publish(self.rgb)
+        self._ci_pub.publish(self.ci)
+        self._depth_pub.publish(self.depth)
 
+    def rgb_callback(self, msg):
+        if not self.rgb:
+            self.rgb = msg
+
+    def ci_callback(self, msg):
+        if not self.ci:
+            self.ci = msg
+
+    def depth_callback(self, msg):
+        if not self.depth:
+            self.depth = msg
 if __name__ == '__main__':
     rospy.init_node('fake_camera_node')
     rate = rospy.Rate(50)
