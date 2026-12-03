@@ -23,13 +23,14 @@ class MockCameraStream:
         self.ci = None
         self.depth = None
         self.rgb = None
+        self.locked = False
 
 
     def submit(self):
         if not self.ci or not self.depth or not self.rgb:
-            rospy.loginfo('Awaiting initialization, rejecting publish')
+            rospy.loginfo(f'Awaiting initialization, rejecting publish: CI: {self.ci}, DEPTH:{self.depth}, RGB: {self.rgb}')
             return
-
+        self.locked = True
         header = Header(stamp=rospy.Time.now(), frame_id='camera')
         self.ci.header = header
         self.depth.header = header
@@ -40,15 +41,16 @@ class MockCameraStream:
         self._depth_pub.publish(self.depth)
 
     def rgb_callback(self, msg):
-        if not self.rgb:
+
+        if not self.locked:
             self.rgb = msg
 
     def ci_callback(self, msg):
-        if not self.ci:
+        if not self.locked:
             self.ci = msg
 
     def depth_callback(self, msg):
-        if not self.depth:
+        if not self.locked:
             self.depth = msg
 if __name__ == '__main__':
     rospy.init_node('fake_camera_node')
