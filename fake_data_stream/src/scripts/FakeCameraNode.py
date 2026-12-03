@@ -28,6 +28,7 @@ class MockCameraStream:
     def submit(self):
         if not self.ci or not self.depth or not self.rgb:
             rospy.loginfo('Awaiting initialization, rejecting publish')
+            return
 
         header = Header(stamp=rospy.Time.now(), frame_id='camera')
         self.ci.header = header
